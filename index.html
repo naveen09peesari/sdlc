@@ -1,0 +1,496 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Single-file E-Commerce Demo</title>
+<style>
+  :root {
+    --bg: #f5f5f5;
+    --card: #fff;
+    --accent: #007bff;
+    --success: #28a745;
+    --muted: #666;
+  }
+  *{box-sizing:border-box}
+  body{font-family:Inter, "Segoe UI", Arial; margin:0; background:var(--bg); color:#222}
+  header{background:#222;color:#fff;padding:12px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .brand{display:flex;gap:12px;align-items:center}
+  .brand h1{font-size:18px;margin:0}
+  nav a{color:#fff;text-decoration:none;margin-right:12px;font-weight:600}
+  nav a.active{text-decoration:underline}
+  .cart-btn{background:#ff9800;color:#111;padding:8px 12px;border-radius:8px;cursor:pointer;font-weight:700}
+  .container{max-width:1100px;margin:24px auto;padding:0 18px}
+  .hero{display:flex;gap:24px;align-items:center;background:linear-gradient(90deg,#fff,#f8fbff);padding:24px;border-radius:12px;box-shadow:0 6px 18px rgba(0,0,0,.06)}
+  .hero img{width:240px;height:160px;object-fit:cover;border-radius:8px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px;margin-top:18px}
+  .card{background:var(--card);padding:14px;border-radius:12px;box-shadow:0 4px 14px rgba(0,0,0,.06);display:flex;flex-direction:column;align-items:center;text-align:center}
+  .card img{width:100%;height:180px;object-fit:cover;border-radius:8px}
+  .price{font-weight:800;margin:8px 0}
+  .muted{color:var(--muted)}
+  button{cursor:pointer;border:0;padding:10px 14px;border-radius:8px;font-weight:600}
+  .btn-primary{background:var(--accent);color:#fff}
+  .btn-success{background:var(--success);color:#fff}
+  .btn-ghost{background:transparent;border:1px solid #ddd}
+  .nav-right{display:flex;gap:12px;align-items:center}
+  /* Cart modal/panel */
+  .cart-panel{position:fixed;right:20px;top:72px;width:360px;max-height:80vh;overflow:auto;background:#fff;border-radius:12px;box-shadow:0 18px 40px rgba(0,0,0,.15);padding:16px;transform:translateX(20px);opacity:0;transition:all .22s;pointer-events:none}
+  .cart-panel.open{transform:translateX(0);opacity:1;pointer-events:auto}
+  .cart-item{display:flex;gap:12px;align-items:center;margin-bottom:12px;border-bottom:1px solid #eee;padding-bottom:12px}
+  .cart-item img{width:64px;height:64px;object-fit:cover;border-radius:8px}
+  .qty-controls{display:flex;gap:6px;align-items:center}
+  .footer{padding:24px;text-align:center;color:#777}
+  /* pages */
+  .page{display:none}
+  .page.active{display:block}
+  form input, form textarea{width:100%;padding:10px;border-radius:8px;border:1px solid #ddd;margin-top:6px}
+  .small{font-size:13px;color:#555}
+  /* responsive */
+  @media (max-width:520px){ .hero{flex-direction:column} .cart-panel{right:10px;width:92vw} }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <img src="https://picsum.photos/seed/logo/48" alt="logo" style="width:48px;height:48px;border-radius:8px;object-fit:cover">
+    <div>
+      <h1 style="margin:0">My Store</h1>
+      <div class="small">Everyday great deals</div>
+    </div>
+  </div>
+
+  <nav id="main-nav" aria-label="Main navigation">
+    <a href="#home" data-page="home" class="nav-link">Home</a>
+    <a href="#products" data-page="products" class="nav-link">Products</a>
+    <a href="#about" data-page="about" class="nav-link">About</a>
+    <a href="#contact" data-page="contact" class="nav-link">Contact</a>
+    <a href="#checkout" data-page="checkout" class="nav-link">Checkout</a>
+  </nav>
+
+  <div class="nav-right">
+    <div class="cart-btn" onclick="toggleCart()">🛒 <span id="cart-count">0</span></div>
+  </div>
+</header>
+
+<!-- Cart panel (toggle) -->
+<div id="cart-panel" class="cart-panel" role="dialog" aria-label="Cart">
+  <h3 style="margin:0 0 8px 0">Your Cart</h3>
+  <div id="cart-items">
+    <!-- cart items injected -->
+  </div>
+  <div style="margin-top:12px;display:flex;justify-content:space-between;align-items:center">
+    <div class="small muted">Total:</div>
+    <div style="font-weight:800">₹ <span id="cart-total">0</span></div>
+  </div>
+  <div style="margin-top:12px;display:flex;gap:8px">
+    <button class="btn-primary" onclick="goToCheckout()">Go to Checkout</button>
+    <button class="btn-ghost" onclick="clearCart()">Clear</button>
+  </div>
+</div>
+
+<!-- Pages container -->
+<main class="container">
+  <!-- HOME -->
+  <section id="home" class="page active">
+    <div class="hero">
+      <div style="flex:1">
+        <h2 style="margin:0 0 8px 0">Welcome to My Store</h2>
+        <p class="muted">A demo single-file e-commerce website. Browse products, add to cart and checkout — state persists across pages using localStorage.</p>
+        <div style="margin-top:12px">
+          <button class="btn-primary" onclick="navigateTo('products')">Shop Products</button>
+          <button class="btn-ghost" onclick="navigateTo('about')">Learn More</button>
+        </div>
+        <div style="margin-top:16px;color:#444">
+          <strong>Tip:</strong> The URL hash (like <code>#products</code>) switches pages — you can bookmark pages.
+        </div>
+      </div>
+      <img src="https://picsum.photos/seed/hero/480/320" alt="hero">
+    </div>
+
+    <h3 style="margin-top:20px">Featured Products</h3>
+    <div id="featured" class="grid" aria-live="polite"></div>
+  </section>
+
+  <!-- PRODUCTS -->
+  <section id="products" class="page" aria-labelledby="products">
+    <h2>Products</h2>
+    <div class="grid" id="products-grid"></div>
+  </section>
+
+  <!-- ABOUT -->
+  <section id="about" class="page">
+    <h2>About Us</h2>
+    <div class="card" style="text-align:left">
+      <p>We are a small team building this demo e-commerce site to show how a client-side shop can behave like a real multi-page experience using just HTML/CSS/JS.</p>
+      <p class="small">This demo stores cart contents in your browser using <code>localStorage</code>. It is suitable for prototyping and learning — not for production payments.</p>
+      <p style="margin-top:10px"><strong>Features in this demo:</strong></p>
+      <ul>
+        <li>Products listing with images & prices</li>
+        <li>Add to cart, view cart, edit quantities, remove items</li>
+        <li>Cart persists across pages & reloads</li>
+        <li>Simple checkout flow (client-only)</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- CONTACT -->
+  <section id="contact" class="page">
+    <h2>Contact</h2>
+    <div class="card" style="text-align:left">
+      <form id="contact-form" onsubmit="contactSubmit(event)">
+        <label>Name</label>
+        <input id="contact-name" required />
+        <label style="margin-top:10px">Email</label>
+        <input id="contact-email" type="email" required />
+        <label style="margin-top:10px">Message</label>
+        <textarea id="contact-message" rows="5" required></textarea>
+        <div style="margin-top:10px;display:flex;gap:8px">
+          <button class="btn-primary" type="submit">Send</button>
+          <button class="btn-ghost" type="button" onclick="document.getElementById('contact-form').reset()">Reset</button>
+        </div>
+      </form>
+      <div id="contact-result" style="margin-top:12px"></div>
+    </div>
+  </section>
+
+  <!-- CHECKOUT -->
+  <section id="checkout" class="page">
+    <h2>Checkout</h2>
+    <div class="card" style="text-align:left">
+      <h3>Order summary</h3>
+      <div id="checkout-items" style="margin-top:10px"></div>
+      <div style="display:flex;justify-content:space-between;margin-top:12px">
+        <div class="muted">Subtotal</div>
+        <div style="font-weight:800">₹ <span id="checkout-total">0</span></div>
+      </div>
+
+      <h3 style="margin-top:18px">Shipping & Payment (demo)</h3>
+      <label>Full name</label>
+      <input id="ship-name" required />
+      <label style="margin-top:10px">Address</label>
+      <input id="ship-address" required />
+      <label style="margin-top:10px">City</label>
+      <input id="ship-city" required />
+      <label style="margin-top:10px">Payment method</label>
+      <select id="pay-method" style="width:100%;padding:10px;border-radius:8px;margin-top:6px">
+        <option>Pay on delivery (demo)</option>
+        <option>Card (demo)</option>
+      </select>
+
+      <div style="margin-top:12px;display:flex;gap:8px">
+        <button class="btn-success" onclick="placeOrder()">Place Order</button>
+        <button class="btn-ghost" onclick="navigateTo('products')">Continue Shopping</button>
+      </div>
+
+      <div id="order-result" style="margin-top:12px"></div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  Built as a single-file demo • Local cart using <code>localStorage</code>
+</footer>
+
+<script>
+/* ---------------------------
+   Data (sample products)
+   --------------------------- */
+const PRODUCTS = [
+  { id: 'p1', name: 'Classic Leather Wallet', price: 499, img: 'https://picsum.photos/seed/p1/480/320', desc: 'Handcrafted genuine leather wallet' },
+  { id: 'p2', name: 'Wireless Earbuds', price: 1499, img: 'https://picsum.photos/seed/p2/480/320', desc: 'Comfortable fit, long battery' },
+  { id: 'p3', name: 'Sports Watch', price: 2799, img: 'https://picsum.photos/seed/p3/480/320', desc: 'Water resistant with step counter' },
+  { id: 'p4', name: 'Men\'s Sneakers', price: 2199, img: 'https://picsum.photos/seed/p4/480/320', desc: 'Comfortable for daily use' },
+  { id: 'p5', name: 'Travel Backpack', price: 1899, img: 'https://picsum.photos/seed/p5/480/320', desc: 'Durable with multiple pockets' },
+  { id: 'p6', name: 'Scented Candle Set', price: 599, img: 'https://picsum.photos/seed/p6/480/320', desc: 'Relaxing aromatic set' },
+  { id: 'p7', name: 'Bluetooth Speaker', price: 1299, img: 'https://picsum.photos/seed/p7/480/320', desc: 'Portable with rich sound' },
+  { id: 'p8', name: 'Desk Lamp', price: 799, img: 'https://picsum.photos/seed/p8/480/320', desc: 'Warm LED with adjustable arm' }
+];
+
+/* ---------------------------
+   Cart (stored in localStorage)
+   Structure: [{id, name, price, qty, img}, ...]
+   --------------------------- */
+const CART_KEY = 'demo_cart_v1';
+let cart = JSON.parse(localStorage.getItem(CART_KEY) || '[]');
+
+/* ---------------------------
+   Routing & page show/hide
+   --------------------------- */
+function showPage(pageId){
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  const page = document.getElementById(pageId);
+  if(page) page.classList.add('active');
+
+  // update nav active state
+  document.querySelectorAll('.nav-link').forEach(a => a.classList.toggle('active', a.dataset.page === pageId));
+
+  // page-specific actions
+  if(pageId === 'products') renderProducts();
+  if(pageId === 'home') renderFeatured();
+  if(pageId === 'checkout'){ renderCheckout(); }
+  if(pageId === 'contact'){ /* nothing special */ }
+  // close cart when navigating
+  closeCart();
+}
+
+function navigateTo(pageId){
+  location.hash = pageId;
+}
+
+/* hash navigation */
+function handleHash(){
+  const hash = location.hash.replace('#','') || 'home';
+  showPage(hash);
+}
+window.addEventListener('hashchange', handleHash);
+
+/* ---------------------------
+   Render products & featured
+   --------------------------- */
+function renderProducts(){
+  const grid = document.getElementById('products-grid');
+  grid.innerHTML = PRODUCTS.map(p => `
+    <div class="card" aria-label="${escapeHtml(p.name)}">
+      <img src="${p.img}" alt="${escapeHtml(p.name)}">
+      <h3 style="margin:10px 0 4px 0">${escapeHtml(p.name)}</h3>
+      <div class="small muted">${escapeHtml(p.desc)}</div>
+      <div class="price">₹ ${p.price}</div>
+      <div style="margin-top:10px;display:flex;gap:8px">
+        <button class="btn-primary" onclick="addToCart('${p.id}')">Add to cart</button>
+        <button class="btn-ghost" onclick="viewDetails('${p.id}')">View</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderFeatured(){
+  const f = document.getElementById('featured');
+  // show first 4 products
+  f.innerHTML = PRODUCTS.slice(0,4).map(p => `
+    <div class="card">
+      <img src="${p.img}" alt="${escapeHtml(p.name)}">
+      <h4 style="margin:10px 0 4px 0">${escapeHtml(p.name)}</h4>
+      <div class="price">₹ ${p.price}</div>
+      <div style="margin-top:8px">
+        <button class="btn-primary" onclick="addToCart('${p.id}')">Add to cart</button>
+        <button class="btn-ghost" onclick="navigateTo('products')">See more</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+/* ---------------------------
+   Cart functions
+   --------------------------- */
+function persistCart(){
+  localStorage.setItem(CART_KEY, JSON.stringify(cart));
+  updateCartCount();
+  renderCartPanel();
+}
+
+function updateCartCount(){
+  document.getElementById('cart-count').innerText = cart.reduce((s,i)=>s+i.qty,0);
+  // update cart count in nav links if present
+  document.querySelectorAll('.cart-count-inline').forEach(el => el.innerText = cart.reduce((s,i)=>s+i.qty,0));
+}
+
+function addToCart(productId){
+  const p = PRODUCTS.find(x => x.id === productId);
+  if(!p) return alert('Product not found');
+
+  const exist = cart.find(i => i.id === p.id);
+  if(exist) exist.qty += 1;
+  else cart.push({ id: p.id, name: p.name, price: p.price, qty: 1, img: p.img });
+
+  persistCart();
+  // quick UI feedback
+  flashMessage(`${p.name} added to cart`);
+}
+
+function removeFromCart(index){
+  if(index < 0 || index >= cart.length) return;
+  cart.splice(index,1);
+  persistCart();
+}
+
+function changeQty(index, delta){
+  const it = cart[index];
+  if(!it) return;
+  it.qty += delta;
+  if(it.qty <= 0){
+    // remove
+    cart.splice(index,1);
+  }
+  persistCart();
+}
+
+function clearCart(){
+  if(!confirm('Clear entire cart?')) return;
+  cart = [];
+  persistCart();
+}
+
+/* ---------------------------
+   Cart panel rendering
+   --------------------------- */
+function renderCartPanel(){
+  const container = document.getElementById('cart-items');
+  if(!container) return;
+  if(cart.length === 0){
+    container.innerHTML = '<div class="small muted">Your cart is empty.</div>';
+  } else {
+    container.innerHTML = cart.map((it, idx) => `
+      <div class="cart-item">
+        <img src="${it.img}" alt="${escapeHtml(it.name)}">
+        <div style="flex:1">
+          <div style="font-weight:700">${escapeHtml(it.name)}</div>
+          <div class="small muted">₹ ${it.price} • Qty: ${it.qty}</div>
+          <div style="margin-top:6px">
+            <span class="qty-controls">
+              <button class="btn-ghost" onclick="changeQty(${idx}, -1)">-</button>
+              <button class="btn-ghost" onclick="changeQty(${idx}, 1)">+</button>
+              <button class="btn-ghost" onclick="removeFromCart(${idx})">Remove</button>
+            </span>
+          </div>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  const total = cart.reduce((s,i)=>s + i.price * i.qty, 0);
+  document.getElementById('cart-total').innerText = total;
+  updateCartCount();
+}
+
+/* ---------------------------
+   Checkout rendering & placing order
+   --------------------------- */
+function renderCheckout(){
+  const itemsDiv = document.getElementById('checkout-items');
+  itemsDiv.innerHTML = '';
+  if(cart.length === 0){
+    itemsDiv.innerHTML = '<div class="small muted">Your cart is empty. Add products before checkout.</div>';
+  } else {
+    itemsDiv.innerHTML = cart.map(it => `
+      <div style="display:flex;justify-content:space-between;margin-bottom:8px">
+        <div>${escapeHtml(it.name)} <span class="small muted">x ${it.qty}</span></div>
+        <div>₹ ${it.price * it.qty}</div>
+      </div>
+    `).join('');
+  }
+  const total = cart.reduce((s,i)=>s + i.price * i.qty, 0);
+  document.getElementById('checkout-total').innerText = total;
+}
+
+function placeOrder(){
+  if(cart.length === 0) return alert('Cart empty – add items before placing an order.');
+
+  // demo "validation" of shipping fields
+  const name = document.getElementById('ship-name').value.trim();
+  const address = document.getElementById('ship-address').value.trim();
+  const city = document.getElementById('ship-city').value.trim();
+
+  if(!name || !address || !city){
+    document.getElementById('order-result').innerHTML = '<div style="color:crimson">Please fill shipping details.</div>';
+    return;
+  }
+
+  // In a real app we'd call a backend here.
+  const total = cart.reduce((s,i)=>s + i.price * i.qty, 0);
+  const orderId = 'ORD' + Date.now();
+
+  // "process" order: clear cart
+  cart = [];
+  persistCart();
+  renderCheckout();
+
+  document.getElementById('order-result').innerHTML = `
+    <div style="color:green">
+      Thank you, ${escapeHtml(name)}! Your order <strong>${orderId}</strong> for ₹${total} has been placed (demo).
+    </div>
+    <div style="margin-top:8px" class="small muted">We did not collect real payment in this demo.</div>
+  `;
+}
+
+/* ---------------------------
+   Small UI helpers
+   --------------------------- */
+function toggleCart(){
+  const panel = document.getElementById('cart-panel');
+  panel.classList.toggle('open');
+  renderCartPanel();
+}
+function closeCart(){
+  document.getElementById('cart-panel').classList.remove('open');
+}
+function goToCheckout(){
+  closeCart();
+  navigateTo('checkout');
+}
+function viewDetails(pid){
+  // simple alert details - could be modal
+  const p = PRODUCTS.find(x=>x.id===pid);
+  if(!p) return;
+  alert(`${p.name}\n\n${p.desc}\n\nPrice: ₹${p.price}`);
+}
+function flashMessage(text){
+  // simple visual feedback: small toast at bottom
+  const el = document.createElement('div');
+  el.textContent = text;
+  el.style.position='fixed';
+  el.style.bottom='18px';
+  el.style.left='50%';
+  el.style.transform='translateX(-50%)';
+  el.style.background='#222';
+  el.style.color='#fff';
+  el.style.padding='10px 14px';
+  el.style.borderRadius='8px';
+  el.style.boxShadow='0 8px 20px rgba(0,0,0,.2)';
+  el.style.zIndex='9999';
+  document.body.appendChild(el);
+  setTimeout(()=> el.style.opacity='0',1600);
+  setTimeout(()=> el.remove(),2200);
+}
+
+/* ---------------------------
+   Contact form handler
+   --------------------------- */
+function contactSubmit(e){
+  e.preventDefault();
+  const name = document.getElementById('contact-name').value.trim();
+  const email = document.getElementById('contact-email').value.trim();
+  const msg = document.getElementById('contact-message').value.trim();
+  if(!name || !email || !msg){
+    document.getElementById('contact-result').innerHTML = '<div style="color:crimson">Please fill all fields.</div>';
+    return;
+  }
+  // Demo: "send" message (no backend)
+  document.getElementById('contact-result').innerHTML = '<div style="color:green">Message received — we will get back to you soon (demo).</div>';
+  e.target.reset();
+}
+
+/* ---------------------------
+   Utilities
+   --------------------------- */
+function escapeHtml(str){
+  return String(str).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+/* ---------------------------
+   Initialize UI on load
+   --------------------------- */
+window.addEventListener('load', () => {
+  // render initial product lists & cart
+  renderFeatured();
+  renderProducts();
+  renderCartPanel();
+  updateCartCount();
+  // handle initial hash
+  handleHash();
+  // If user opens without hash, default to #home
+  if(!location.hash) location.hash = 'home';
+});
+</script>
+</body>
+</html>
